@@ -2,6 +2,7 @@
     --bg:#faf9f7; --card:#ffffff; --ink:#1c1b1a; --muted:#6b6862;
     --line:#e8e5e0; --accent:#c8102e; --accent-dark:#9e0c24;
     --chipbg:#f4f2ee; --phbg:#fcd116; --phink:#4a3b00; --footbg:#1c1b1a;
+    --band:#1c1b1a;
     /* Filled surfaces that carry white text. Identical to --accent here, so light
        mode is byte-for-byte unchanged; they exist because dark mode needs the two
        roles to diverge. See the dark block. */
@@ -12,6 +13,7 @@
     --bg:#171615; --card:#201f1d; --ink:#ece9e4; --muted:#a39e96;
     --line:#34322e; --accent:#ff4d5e; --accent-dark:#ff8a94;
     --chipbg:#2b2926; --phbg:#8a6d00; --phink:#fff3c4; --footbg:#100f0e;
+    --band:#34322e;
     /* One token cannot do both jobs here. --accent is read as TEXT on #171615, so
        it must stay light (#ff4d5e = 5.57:1). The same value as a button SURFACE
        under white text is 3.24:1 — under AA, on every button in dark mode, and
@@ -93,7 +95,7 @@
   .skip { position:absolute; left:-9999px; top:0; z-index:1000; background:var(--btn); color:#fff; padding:8px 14px; border-radius:0 0 8px 0; font-size:14px; font-weight:600; }
   .skip:focus { left:0; }
   .stripe { height:4px; background:linear-gradient(90deg, var(--accent) 0 60%, var(--ink) 60% 62%, var(--accent-dark) 62%); }
-  header { max-width:1200px; margin:0 auto; padding:20px 20px 14px; display:flex; align-items:baseline; gap:16px; flex-wrap:wrap; }
+  header { max-width:1200px; margin:0 auto; padding:14px 20px 12px; display:flex; align-items:center; gap:6px 16px; flex-wrap:wrap; }
   .brand { font-size:30px; font-weight:800; font-style:italic; letter-spacing:-1.5px; margin:0; }
   .brand .ride { color:var(--accent); }
   .tag { color:var(--muted); font-size:13px; }
@@ -173,9 +175,31 @@
   .footnav { margin-bottom:10px; font-weight:600; letter-spacing:0.3px; }
   .footnav a { text-decoration:none; margin:0 2px; }
   .footnav a:hover { color:#fff; text-decoration:underline; }
-  /* header right group: search + share */
-  .hgroup { margin-left:auto; display:flex; align-items:center; gap:14px; }
-  .updated { margin-left:0; flex-basis:100%; text-align:right; }
+  /* Techmeme-style chrome: a slim text row (site links + icon tools) above a
+     one-line masthead (logo, tagline, timestamp, search) and a dark tab band.
+     Everything above the first story fits in ~150px on a phone. */
+  .topbar { display:flex; align-items:center; justify-content:space-between; gap:8px;
+             min-height:36px; padding:0 max(20px, calc(50% - 580px));
+             background:var(--chipbg); border-bottom:1px solid var(--line); }
+  .util { display:flex; align-items:center; min-width:0; overflow-x:auto; scrollbar-width:none; }
+  .util::-webkit-scrollbar { display:none; }
+  .util a { color:var(--ink); text-decoration:none; font-size:12.5px; white-space:nowrap;
+             padding:4px 12px; border-left:1px solid var(--line); }
+  .util a:first-child { padding-left:0; border-left:0; }
+  .util a:hover { color:var(--accent); }
+  .tools { display:flex; align-items:center; gap:2px; flex-shrink:0; }
+  .ibtn { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px;
+           padding:0; cursor:pointer; color:var(--muted); background:none; border:0; border-radius:50%; }
+  .ibtn svg { width:18px; height:18px; fill:currentColor; }
+  .ibtn:hover { color:var(--accent); }
+  .ibtn[hidden] { display:none; }
+  .searchbtn { display:none; }
+  .topbar .sbtn, .topbar .themebtn { background:none; border:0; }
+  .topbar .sbtn:hover, .topbar .themebtn:hover { background:none; color:var(--accent); }
+  .installhint { margin:0; padding:8px max(20px, calc(50% - 580px)); font-size:13px;
+                  background:var(--card); border-bottom:1px solid var(--line); }
+  .installhint[hidden] { display:none; }
+  header .updated { margin-left:auto; font-weight:600; }
   .search { display:flex; gap:0; }
   .search input { font:inherit; font-size:16px; padding:6px 11px; width:180px; color:var(--ink);
                    background:var(--card); border:1px solid var(--line); border-right:none;
@@ -186,19 +210,19 @@
   .search button:hover { background:var(--btn-hover); border-color:var(--accent-dark); }
   .noresults { display:none; color:var(--muted); padding:18px 2px; font-size:13px; }
   /* T-07 search scope + firehose matches not rendered in the river */
-  .searchscope { margin:3px 0 0; font-size:11px; color:var(--muted); }
+  /* scope line stays for screen readers (aria-describedby); visually it cost a row */
+  .searchscope { position:absolute; width:1px; height:1px; margin:0; overflow:hidden;
+                  clip:rect(0 0 0 0); white-space:nowrap; }
   .firehits { margin:14px 0 0; border-top:1px solid var(--line); padding-top:10px; }
   .firehits h2 { font-size:13px; margin:0 0 4px; }
   /* site share bar (top-right) */
   .sharebar { display:flex; align-items:center; gap:6px; }
-  .sharelabel { font-size:11px; text-transform:uppercase; letter-spacing:0.7px; color:var(--muted); }
   .sbtn { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px;
            padding:0; cursor:pointer; color:var(--muted); background:var(--card);
            border:1px solid var(--line); border-radius:50%; }
   .sbtn svg { width:15px; height:15px; fill:currentColor; }
   .sbtn:hover { color:#fff; background:var(--btn); border-color:var(--accent); }
   .sbtn.copy.done { color:#fff; background:#0a7d28; border-color:#0a7d28; }
-  .hactions { display:flex; align-items:center; gap:8px; flex-wrap:nowrap; }
   .themebtn { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px;
                padding:0; cursor:pointer; color:var(--muted); background:var(--card);
                border:1px solid var(--line); border-radius:50%; }
@@ -237,39 +261,50 @@
   @media (max-width:780px) {
     .wrap { flex-direction:column; }
     .mid, .right { max-width:none; position:static; }
-    header { padding:14px 16px 10px; }
-    .hgroup { margin-left:0; width:100%; flex-wrap:wrap; gap:10px; }
-    .search { flex:1; min-width:160px; }
+    .topbar { padding:0 8px 0 16px; min-height:44px; }
+    .util a { font-size:14px; padding:12px 10px; }
+    .util a:first-child { padding-left:0; }
+    .util .wide, .topbar .sharebar { display:none; }
+    .searchbtn { display:inline-flex; }
+    header { padding:10px 16px; gap:8px 12px; }
+    .brand { font-size:26px; }
+    .tag { display:none; }
+    header .updated { font-size:12.5px; white-space:nowrap; }
+    .upd-x { display:none; }
+    .util a { padding:12px 8px; }
+    /* search sits behind the topbar icon on phones; site.js toggles .searchopen */
+    .search { display:none; flex-basis:100%; }
+    header.searchopen .search { display:flex; }
     .search input { flex:1; width:auto; }
-    .filters { padding:0 16px 10px; }
     /* enlarge touch targets to >=44px on touch devices */
-    .flt, .navlink { min-height:44px; }
-    .sbtn, .themebtn { width:44px; height:44px; }
+    .ibtn, .sbtn, .themebtn { width:44px; height:44px; }
     .search input, .search button { min-height:44px; }
   }
-  /* install bar (shown only when the browser reports the PWA is installable) */
-  .installbar { max-width:1160px; margin:2px auto 14px; padding:10px 14px; display:flex; align-items:center; justify-content:space-between; gap:12px; background:var(--card); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:0 10px 10px 0; font-size:13px; }
-  .installbar[hidden] { display:none; }
-  .installtxt { color:var(--muted); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .installacts { display:flex; align-items:center; gap:6px; flex-shrink:0; }
-  .installgo { font:inherit; font-size:12.5px; font-weight:700; color:#fff; background:var(--btn); border:none; border-radius:7px; padding:7px 14px; cursor:pointer; }
-  .installgo:hover { background:var(--btn-hover); }
-  .installx { font-size:20px; line-height:1; background:none; border:none; color:var(--muted); cursor:pointer; padding:0 4px; }
-  @media (max-width:780px) { .installbar { margin-left:16px; margin-right:16px; } }
   /* nav filter bar */
-  .filters { max-width:1200px; margin:0 auto; padding:0 20px 14px; display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-start; align-items:center; }
-  .flt { display:inline-flex; align-items:center; justify-content:center; min-height:32px;
-          font:inherit; font-size:12.5px; font-weight:600; padding:4px 12px; cursor:pointer;
-          background:var(--chipbg); border:1px solid var(--line); border-radius:999px; color:var(--muted); }
-  .flt:hover, .flt.active { background:var(--btn); border-color:var(--accent); color:#fff; }
-  .nav-spacer { flex:1; }
-  /* subtle gap separating the filters from the nav links (proximity cue, no arrow needed) */
-  .navlink:first-of-type { margin-left:8px; }
-  .navlink { display:inline-flex; align-items:center; justify-content:center; min-height:32px;
-              font:inherit; font-size:12.5px; font-weight:600; padding:4px 12px; text-decoration:none;
-              background:var(--chipbg); border:1px solid var(--line); border-radius:999px; color:var(--ink); }
-  .navlink:hover { border-color:var(--accent); color:var(--accent); }
-  .nav-here { align-self:center; font-size:12.5px; font-weight:700; color:var(--accent); }
+  /* tab band: dark strip, the active tab is cut from the page colour (Techmeme) */
+  .filters { width:calc(100% - 40px); max-width:1160px; margin:0 auto 14px; padding:6px 8px 0;
+              display:flex; gap:2px; align-items:flex-end; background:var(--band);
+              border-radius:6px 6px 0 0; }
+  .filters .flt, .filters .navlink, .filters .nav-here {
+    display:inline-flex; align-items:center; min-height:32px; padding:6px 16px;
+    font:inherit; font-size:12.5px; font-weight:700; letter-spacing:0.6px; text-transform:uppercase;
+    color:#fff; background:none; border:0; border-radius:6px 6px 0 0; cursor:pointer;
+    text-decoration:none; }
+  .filters .flt:hover, .filters .navlink:hover { background:rgba(255,255,255,0.14); }
+  .filters .flt.active, .filters .nav-here { background:var(--bg); color:var(--ink); }
+  .filters .flt:focus-visible, .filters .navlink:focus-visible { outline:2px solid currentColor; outline-offset:-5px; }
+  .filters .nav-spacer { display:none; }
+  @media (max-width:780px) {
+    /* phones: full-bleed band, equal-width tabs, 44px targets (Techmeme mobile) */
+    .filters { width:100%; border-radius:0; margin-bottom:12px; }
+    .filters .flt, .filters .navlink, .filters .nav-here { flex:1; justify-content:center;
+      min-height:44px; font-size:15px; text-transform:none; letter-spacing:0; padding:6px 8px; }
+  }
+  /* in-river sponsor slot: phones only (desktop shows the sponsor column) */
+  .sp-inline { display:none; }
+  .sp-inline-l { display:block; font-size:10px; font-weight:700; text-transform:uppercase;
+                  letter-spacing:0.7px; color:var(--muted); margin:0 0 4px 2px; }
+  @media (max-width:780px) { .sp-inline { display:block; margin-bottom:10px; } }
   .empty-state { color:var(--muted); padding:48px 4px; font-size:14px; text-align:center; }
   /* thumbnails — right-floated, text flows left; keep box on error to avoid CLS */
   .thumb { float:right; width:130px; height:86px; object-fit:cover; border-radius:6px; margin:2px 0 8px 12px; display:block; flex-shrink:0; }

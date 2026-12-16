@@ -71,7 +71,7 @@
       el.style.display = hit ? '' : 'none';
       if (hit && el.classList.contains('item')) shownMain++;
     });
-    document.querySelectorAll('.river-sep').forEach(function(sep) {
+    document.querySelectorAll('.river-sep, .sp-inline').forEach(function(sep) {
       sep.style.display = q ? 'none' : '';
     });
     // The DOM filter above is instant and never waits on the network. The index
@@ -127,45 +127,50 @@
       });
     });
   });
-  // PWA install — an always-visible Install button that works on every browser:
-  // a native prompt on Android / desktop Chrome & Edge, and Share-menu steps on
-  // iOS / Safari (which expose no web install API). Hidden once installed/dismissed.
-  var deferredInstall = null;
-  var installbar = document.getElementById('installbar');
-  var installtxt = document.getElementById('installtxt');
-  var installgo = document.getElementById('installgo');
-  var installx = document.getElementById('installx');
-  var standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  var dismissed = false;
-  try { dismissed = sessionStorage.getItem('ridememe-install') === '1'; } catch (e) {}
-  if (installbar && (standalone || dismissed)) installbar.hidden = true;
-  window.addEventListener('beforeinstallprompt', function(e) {
-    e.preventDefault();              // capture so our button can fire it on demand
-    deferredInstall = e;
+  // Phones keep search behind the topbar icon (it cost two rows above the news).
+  var searchbtn = document.getElementById('searchbtn');
+  if (searchbtn && box) searchbtn.addEventListener('click', function() {
+    var open = box.closest('header').classList.toggle('searchopen');
+    searchbtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) box.focus();
   });
-  if (installgo) installgo.addEventListener('click', function() {
+  // PWA install — a small topbar icon, not a banner. It appears only when installing
+  // is actually possible: Chrome/Edge/Android fire beforeinstallprompt, and do not
+  // when the app is already installed; iOS and macOS Safari have no install API, so
+  // there the icon shows the Share-menu steps. Never shown inside the installed app.
+  // Firefox desktop cannot install web apps, so it gets no icon at all.
+  var deferredInstall = null;
+  var installbtn = document.getElementById('installbtn');
+  var installhint = document.getElementById('installhint');
+  var standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  var ua = navigator.userAgent;
+  var iOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var safari = /Safari/.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|EdgiOS|Edg|Firefox|Android/.test(ua);
+  function hideInstall() {
+    if (installbtn) installbtn.hidden = true;
+    if (installhint) installhint.hidden = true;
+  }
+  if (installbtn && !standalone && (iOS || safari)) installbtn.hidden = false;
+  window.addEventListener('beforeinstallprompt', function(e) {
+    e.preventDefault();              // capture so the icon can fire it on demand
+    deferredInstall = e;
+    if (installbtn && !standalone) installbtn.hidden = false;
+  });
+  if (installbtn) installbtn.addEventListener('click', function() {
     if (deferredInstall) {           // Android / desktop Chrome & Edge — native prompt
       deferredInstall.prompt();
-      deferredInstall.userChoice.then(function() { deferredInstall = null; if (installbar) installbar.hidden = true; });
+      // a prompt event is single-use, so the icon goes either way
+      deferredInstall.userChoice.then(function() { deferredInstall = null; hideInstall(); });
       return;
     }
-    var ua = navigator.userAgent;      // no web install API here — show manual steps
-    var iOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    var safari = /Safari/.test(ua) && !/Chrome|Chromium|CriOS|Edg|Android/.test(ua);
-    if (installtxt) {
-      if (iOS) installtxt.textContent = 'To install: tap the Share icon, then “Add to Home Screen”.';
-      else if (safari) installtxt.textContent = 'To install: click Share, then “Add to Dock”.';
-      else installtxt.textContent = 'To install: open your browser menu and choose “Install RideMeme”.';
-    }
-    installgo.style.display = 'none';
+    if (!installhint) return;        // Safari: no API — toggle the manual steps
+    if (!installhint.hidden) { installhint.hidden = true; return; }
+    installhint.textContent = iOS
+      ? 'To install RideMeme: tap the Share icon, then “Add to Home Screen”.'
+      : 'To install RideMeme: click Share, then “Add to Dock”.';
+    installhint.hidden = false;
   });
-  if (installx) installx.addEventListener('click', function() {
-    if (installbar) installbar.hidden = true;    // session dismiss; reappears next session
-    try { sessionStorage.setItem('ridememe-install', '1'); } catch (e) {}
-  });
-  window.addEventListener('appinstalled', function() {
-    if (installbar) installbar.hidden = true;
-  });
+  window.addEventListener('appinstalled', hideInstall);
   // Newsletter signup — the single approved auto-popup (once/session, delayed).
   var nlm = document.getElementById('nlmodal');
   if (nlm) {
