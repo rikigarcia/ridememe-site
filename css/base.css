@@ -260,7 +260,9 @@
   .nl-issue:hover { color:var(--accent-dark); }
   @media (max-width:780px) {
     .wrap { flex-direction:column; }
-    .mid, .right { max-width:none; position:static; }
+    /* stretch to the column width: flex-start shrink-wraps to content, and the desktop
+       min-widths (300/230px) exceed a 320px phone's 280px content box */
+    .mid, .right { max-width:none; min-width:0; align-self:stretch; position:static; }
     .topbar { padding:0 8px 0 16px; min-height:44px; }
     .util a { font-size:14px; padding:12px 10px; }
     .util a:first-child { padding-left:0; }
@@ -294,6 +296,7 @@
   .filters .flt.active, .filters .nav-here { background:var(--bg); color:var(--ink); }
   .filters .flt:focus-visible, .filters .navlink:focus-visible { outline:2px solid currentColor; outline-offset:-5px; }
   .filters .nav-spacer { display:none; }
+  #wire { scroll-margin-top:12px; }
   @media (max-width:780px) {
     /* phones: full-bleed band, equal-width tabs, 44px targets (Techmeme mobile) */
     .filters { width:100%; border-radius:0; margin-bottom:12px; }
