@@ -1,0 +1,155 @@
+# Copy this file to rikigarcia/ridememe-site as .github/workflows/purge.yml.
+#
+# Purges Cloudflare's cache for the pages a publish changed, but only AFTER GitHub
+# Pages is serving them. build.yml used to purge within a second of its push, while
+# Pages takes 27-90 s to deploy, so any request in that gap re-cached the old page
+# for up to 10 minutes. Waiting is free here: ridememe-site is public, so its Actions
+# minutes are not billed. Rationale: handoff/PROPOSAL_PURGE_AFTER_DEPLOY.md in the
+# private ridememe repo; tests/test_site_purge_workflow.py there runs this file's Python.
+#
+# Best-effort by design: no step here can fail red. A broken purge degrades to
+# "pages stay stale until max-age=600 expires", which is exactly the old behaviour.
+#
+# Needs two repo secrets: CF_ZONE_ID and CF_PURGE_TOKEN (Zone -> Cache Purge, the
+# ridememe.com zone only). Without the token it logs and exits.
+name: Purge Cloudflare after deploy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: purge
+  cancel-in-progress: false
+
+jobs:
+  purge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Wait for Pages, then purge changed URLs
+        env:
+          CF_ZONE_ID: ${{ secrets.CF_ZONE_ID }}
+          CF_PURGE_TOKEN: ${{ secrets.CF_PURGE_TOKEN }}
+        run: |
+          [ -z "$CF_PURGE_TOKEN" ] && echo "No CF_PURGE_TOKEN set; skipping purge" && exit 0
+          git diff --name-only HEAD~1 HEAD > /tmp/changed.txt || true
+          python3 - <<'PY' || echo "!! purge script crashed (non-fatal)"
+          import http.client, json, os, socket, ssl, time, urllib.request
+
+          HOST = "ridememe.com"
+          BASE = f"https://{HOST}"
+          # GitHub Pages' apex A records, the same list tools/site_probe.py uses.
+          ORIGIN_IPS = ("185.199.108.153", "185.199.109.153", "185.199.110.153", "185.199.111.153")
+          WAIT_SECONDS, POLL_SECONDS = 300, 5
+
+
+          def urls_for(paths):
+              """Changed repo paths -> the public URLs to purge, de-duplicated, in order."""
+              urls = []
+              for p in paths:
+                  p = p.strip().lstrip("/")
+                  if not p or p.startswith(".github/"):
+                      continue
+                  if p == "index.html":
+                      urls += [f"{BASE}/", f"{BASE}/index.html"]
+                  else:
+                      urls.append(f"{BASE}/{p}")
+              return list(dict.fromkeys(urls))
+
+
+          def pick_probe(paths, exists=os.path.isfile):
+              """The changed file to compare against the origin: the home page if it
+              changed, else the first changed HTML page, else any changed file still
+              on disk. None if nothing usable changed."""
+              live = [p for p in paths if p and not p.startswith(".github/") and exists(p)]
+              if "index.html" in live:
+                  return "index.html"
+              return next((p for p in live if p.endswith(".html")), live[0] if live else None)
+
+
+          def fetch_origin(path):
+              """Body GitHub Pages serves for /path, asked exactly as Cloudflare asks on a
+              cache miss: a Pages IP, SNI and Host set to ridememe.com. Certificate not
+              checked: Cloudflare runs in Full mode and does not check it either, and we
+              compare bytes, not trust. None if no IP answered 200."""
+              ctx = ssl.create_default_context()
+              ctx.check_hostname = False
+              ctx.verify_mode = ssl.CERT_NONE
+              for ip in ORIGIN_IPS:
+                  try:
+                      sock = socket.create_connection((ip, 443), timeout=15)
+                      conn = http.client.HTTPSConnection(HOST, context=ctx, timeout=15)
+                      conn.sock = ctx.wrap_socket(sock, server_hostname=HOST)
+                      conn.request("GET", "/" + path.lstrip("/"),
+                                   headers={"Cache-Control": "no-cache", "Accept-Encoding": "identity"})
+                      resp = conn.getresponse()
+                      body = resp.read()
+                      conn.close()
+                      if resp.status == 200:
+                          return body
+                  except OSError:
+                      continue
+              return None
+
+
+          def wait_for_origin(path, want, fetch=fetch_origin, sleep=time.sleep,
+                              clock=time.monotonic, limit=WAIT_SECONDS, every=POLL_SECONDS):
+              """Seconds until the origin served `want` for `path`, or None on timeout."""
+              start = clock()
+              while True:
+                  if fetch(path) == want:
+                      return clock() - start
+                  if clock() - start + every > limit:
+                      return None
+                  sleep(every)
+
+
+          def purge(urls, zone, token):
+              ok = True
+              for i in range(0, len(urls), 30):   # free plan: 30 URLs per call
+                  req = urllib.request.Request(
+                      f"https://api.cloudflare.com/client/v4/zones/{zone}/purge_cache",
+                      data=json.dumps({"files": urls[i:i + 30]}).encode(),
+                      headers={"Authorization": f"Bearer {token}",
+                               "Content-Type": "application/json"},
+                      method="POST")
+                  try:
+                      with urllib.request.urlopen(req, timeout=30) as resp:
+                          body = resp.read().decode()
+                      print(body)
+                      ok = ok and bool(json.loads(body).get("success"))
+                  except Exception as e:
+                      print(f"!! Cache purge batch failed: {e}")
+                      ok = False
+              return ok
+
+
+          if __name__ == "__main__":
+              paths = [p.strip() for p in open("/tmp/changed.txt") if p.strip()]
+              urls = urls_for(paths)
+              if not urls:
+                  print("No paths to purge")
+                  raise SystemExit(0)
+              probe = pick_probe(paths)
+              if probe:
+                  with open(probe, "rb") as fh:
+                      waited = wait_for_origin(probe, fh.read())
+                  if waited is None:
+                      print(f"!! origin did not match /{probe} after {WAIT_SECONDS}s; purging anyway")
+                  else:
+                      print(f"origin matched /{probe} after {waited:.0f}s")
+              else:
+                  print("no changed file on disk to compare; purging without waiting")
+              ok = purge(urls, os.environ["CF_ZONE_ID"], os.environ["CF_PURGE_TOKEN"])
+              print(f"Purged {len(urls)} URL(s) in {(len(urls) + 29) // 30} batch(es)")
+              if not ok:
+                  print("!! Cache purge did not fully succeed (non-fatal)")
+          PY
