@@ -136,9 +136,9 @@
   .ph { background:var(--phbg); color:var(--phink); font-size:10px; font-weight:800;
          padding:1.5px 6px; border-radius:4px; letter-spacing:0.5px;
          display:inline-block; vertical-align:middle; margin-right:6px; }
-  aside h2 { font-size:12.5px; text-transform:uppercase; letter-spacing:1.2px; margin:18px 0 10px;
+  aside h2, .empty-more h2 { font-size:12.5px; text-transform:uppercase; letter-spacing:1.2px; margin:18px 0 10px;
               padding-left:10px; border-left:4px solid var(--accent); }
-  aside ul { list-style:none; margin:0 0 28px; padding:0; }
+  aside ul, .empty-more ul { list-style:none; margin:0 0 28px; padding:0; }
   .fire li { position:relative; padding:7px 0 7px 16px; border-bottom:1px solid var(--line); font-size:12.5px; }
   .fire li::before { content:""; position:absolute; left:0; top:14px; width:6px; height:6px;
                       border-radius:50%; background:var(--accent); }
@@ -156,7 +156,7 @@
   .brandnav a { font-size:12px; background:var(--chipbg); border:1px solid var(--line);
                  border-radius:999px; padding:3px 11px; display:inline-block; }
   .brandnav a:hover { border-color:var(--accent); color:var(--accent); }
-  aside h2 .sub { font-weight:400; letter-spacing:0; text-transform:none; color:var(--muted); font-size:11px; }
+  aside h2 .sub, .empty-more h2 .sub { font-weight:400; letter-spacing:0; text-transform:none; color:var(--muted); font-size:11px; }
   .wire li::before { background:var(--muted); }
   /* Road pulse — theme-native agency links + traffic headlines (no iframes). */
   .pulse-agencies { margin:0 0 10px; font-size:12px; line-height:1.6; color:var(--muted); }
